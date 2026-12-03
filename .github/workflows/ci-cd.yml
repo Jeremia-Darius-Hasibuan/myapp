@@ -32,11 +32,19 @@ jobs:
       - name: Build image dengan Podman
         run: podman build -t $LOCAL_IMAGE .
 
+      
       - name: Smoke test container
         run: |
           podman run -d --name smoke -p 8080:8080 $LOCAL_IMAGE
-          sleep 3
-          curl -f http://localhost:8080/health
+          sleep 8
+          if ! curl -fS http://localhost:8080/health; then
+            echo "=== Container status ==="
+            podman ps -a
+            echo "=== Container logs ==="
+            podman logs smoke
+            podman rm -f smoke || true
+            exit 1
+          fi
           podman rm -f smoke
 
       - name: Simpan image sebagai arsip
